@@ -185,6 +185,17 @@ bool formatLayeredFsRomfsRoot(
     return formatRootPath(program_id, output);
 }
 
+bool formatLayeredFsRomfsWholePath(
+    u64 program_id, char (&output)[LayeredFs::SdTreePathCapacity]) {
+    // The mark sits beside the romfs folder: ".../romfs" + ".whole".
+    constexpr char WholeSuffix[] = ".whole";
+    if (!formatRootPath(program_id, output)) return false;
+    const size_t length = std::strlen(output);
+    if (length + sizeof(WholeSuffix) > sizeof(output)) return false;
+    std::memcpy(output + length, WholeSuffix, sizeof(WholeSuffix));
+    return true;
+}
+
 bool formatLayeredFsRomfsImagePath(
     u64 program_id, char (&output)[LayeredFs::SdTreePathCapacity]) {
     // The image sits beside the romfs folder: ".../romfs" + ".bin".

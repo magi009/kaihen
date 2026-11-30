@@ -61,3 +61,9 @@ bool formatLayeredFsRomfsRoot(
 /// and over the game's, as with Atmosphere's romfs.bin.
 bool formatLayeredFsRomfsImagePath(
     u64 program_id, char (&output)[LayeredFs::SdTreePathCapacity]);
+
+/// Formats the path of the title's whole-RomFS mark,
+/// "/kaihen/contents/<id>/romfs.whole". With it, and no loose files, the
+/// title's romfs.bin is served as its whole RomFS, in place of the game's.
+bool formatLayeredFsRomfsWholePath(
+    u64 program_id, char (&output)[LayeredFs::SdTreePathCapacity]);

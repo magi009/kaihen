@@ -215,6 +215,8 @@ Result LayeredFsController::prepareApplicationOverlay(u64 program_id) {
     last_folder_id_ = LayeredFs::contentsFolderId(program_id);
     last_loose_files_ = file_count;
     last_has_image_ = has_image;
+    last_whole_ = has_image && !file_count &&
+                  installation_->hasRomfsWholeMark(program_id);
     writeStatusFile();
     // A title with only a romfs.bin has no loose files but still gets a view.
     if (!file_count && !has_image) return 0;
@@ -403,6 +405,7 @@ void LayeredFsController::writeStatusFile() const {
                 "LayeredFS: on\nLast game: mods read from "
                 "sdmc:/kaihen/contents/%016lx/ (%u loose RomFS files%s)\n",
                 last_folder_id_, static_cast<unsigned>(last_loose_files_),
+                last_whole_ ? ", romfs.bin as the whole RomFS (romfs.whole)" :
                 last_has_image_ ? ", romfs.bin" : "");
         }
         break;

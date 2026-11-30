@@ -61,6 +61,15 @@ bool LayeredFsInstallation::hasRomfsImage(u64 program_id) {
            type == FsDirEntryType_File;
 }
 
+bool LayeredFsInstallation::hasRomfsWholeMark(u64 program_id) {
+    char path[LayeredFs::SdTreePathCapacity] = {};
+    FsDirEntryType type = FsDirEntryType_Dir;
+    return forwarding_active_ && serviceIsActive(&sd_.s) &&
+           formatLayeredFsRomfsWholePath(program_id, path) &&
+           R_SUCCEEDED(fsFsGetEntryType(&sd_, path, &type)) &&
+           type == FsDirEntryType_File;
+}
+
 Result LayeredFsInstallation::openRomfsImage(u64 program_id, FsFile* file,
                                              s64* size) {
     char path[LayeredFs::SdTreePathCapacity] = {};

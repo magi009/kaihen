@@ -331,6 +331,37 @@ Result packView(const LayeredFsInstallation& installation,
     return 0;
 }
 
+/// The title's romfs.bin as its whole RomFS: one range, from the image's
+/// first byte, in place of the game's RomFS; nothing is listed or composed,
+/// so a game of any number of files fits and is ready at once. The view is
+/// at least as large as the game's own RomFS (the packer's rule); what lies
+/// past the image is the game's, and a RomFS read through the image's own
+/// tables never reaches it.
+Result buildWholeView(LayeredFsInstallation& installation, u64 program_id,
+                      const LayeredFsPreparedRomfs& prepared,
+                      u64 fs_data_address, LayeredFsSnapshot& snapshot) {
+    char image_path[LayeredFs::SdTreePathCapacity] = {};
+    if (!formatLayeredFsRomfsImagePath(program_id, image_path))
+        return InvalidInput;
+    FsFile file = {};
+    s64 size = 0;
+    Result result = installation.openRomfsImage(program_id, &file, &size);
+    if (R_FAILED(result)) return result;
+    fsFileClose(&file);
+    if (size <= 0) return InvalidInput;
+
+    LayeredFs::OverlayRangeSpec range = {};
+    range.offset = 0;
+    range.size = static_cast<size_t>(size);
+    range.directory = image_path;
+    range.file_offset = 0;
+    const u64 image_size = static_cast<u64>(size);
+    const u64 virtual_size = std::max(image_size, prepared.original_size);
+    snapshot.input_count = 1;
+    return packView(installation, prepared, virtual_size, &range, 1,
+                    fs_data_address, snapshot);
+}
+
 } // namespace
 
 LayeredFsSnapshot::~LayeredFsSnapshot() {
@@ -354,6 +385,22 @@ Result buildLayeredFsSnapshot(LayeredFsInstallation& installation,
     if (!snapshot) return NoMemory;
     snapshot->program_id = LayeredFs::baseApplicationId(program_id);
     snapshot->remote_address = fs_data_address;
+    // romfs.whole beside romfs.bin, and no loose files: the image is the
+    // game's whole RomFS (buildWholeView). Loose files are laid as before.
+    if (snapshot->program_id && !catalog.count() &&
+        installation.hasRomfsImage(program_id) &&
+        installation.hasRomfsWholeMark(program_id)) {
+        const Result whole = buildWholeView(installation, program_id,
+                                            prepared, fs_data_address,
+                                            *snapshot);
+        if (R_FAILED(whole)) {
+            installation.discardSnapshot(snapshot);
+            return whole;
+        }
+        snapshot->mount.program_id = snapshot->program_id;
+        *output = snapshot;
+        return 0;
+    }
     LayeredFsLooseCatalog image;
     ModSources sources = {catalog, {}, image, {}};
     Result result = snapshot->program_id ? 0 : InvalidInput;

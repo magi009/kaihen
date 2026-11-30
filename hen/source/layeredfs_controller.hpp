@@ -85,4 +85,5 @@ class LayeredFsController {
     u64 last_folder_id_ = 0;
     u32 last_loose_files_ = 0;
     bool last_has_image_ = false;
+    bool last_whole_ = false;
 };
