@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: ISC
 #
 # A test build of kaiHEN.zip at each push to a branch, kept as the run's
-# artifact; nothing is published. The version is the date and the commit.
+# artifact; nothing is published. The version is the release it is based
+# on and the commit: the exploit save takes a version that starts with a
+# release it supports (s2_kh_compat.lua).
 name: Build
 
 on:
@@ -25,7 +27,7 @@ jobs:
 
       - name: Build kaiHEN.zip
         run: |
-          version="$(date +%Y%m%d)-whole-$(git rev-parse --short HEAD)"
+          version="20261201.1-whole-$(git rev-parse --short HEAD)"
           docker build --build-arg RELEASE=1 --build-arg DEVKIT_IMAGE=ounce-devkit \
               --build-arg VERSION="$version" --output type=local,dest=out .
 
