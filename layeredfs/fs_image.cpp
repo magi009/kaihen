@@ -14,15 +14,17 @@ constexpr Result ImageNotFound = MAKERESULT(Module_Libnx, LibnxError_NotFound);
 
 /// FS's text mapping and the plan for a text of its size.
 Result findText(Service* ro, Handle process, u64* base, const FsPlan** plan,
-                u64* seen_text_size) {
+                u64* seen_text_size, u64* seen_text_base) {
     u64 address = 0;
     for (u32 region = 0; region < 4096; region++) {
         MemoryInfo info = {};
         R_TRY(ouncehenQueryFsMemory(ro, process, address, &info));
         const bool exec_code = info.type == MemType_CodeStatic &&
                 (info.perm & Perm_X);
-        if (exec_code && seen_text_size && !*seen_text_size)
+        if (exec_code && seen_text_size && !*seen_text_size) {
             *seen_text_size = info.size;
+            if (seen_text_base) *seen_text_base = info.addr;
+        }
         const FsPlan* sized = exec_code ? findFsPlan(info.size) : nullptr;
         if (sized) {
             *base = info.addr;
@@ -87,8 +89,9 @@ Result findHeapEnd(Service* ro, Handle process, u64 base, u64 capacity,
 
 Result qualifyFsImage(Service* ro, Handle fs_process,
                       QualifiedFsImage* output, FsImageStep* step,
-                      u64* seen_text_size) {
+                      u64* seen_text_size, u64* seen_text_base) {
     if (seen_text_size) *seen_text_size = 0;
+    if (seen_text_base) *seen_text_base = 0;
     if (!ro || !output || !step || fs_process == INVALID_HANDLE)
         return InvalidImage;
     *output = {};
@@ -101,7 +104,7 @@ Result qualifyFsImage(Service* ro, Handle fs_process,
     QualifiedFsImage found = {};
     *step = FsImageStep::TextMapping;
     R_TRY(findText(ro, fs_process, &found.text_base, &found.plan,
-                   seen_text_size));
+                   seen_text_size, seen_text_base));
     *step = FsImageStep::HookBytes;
     R_TRY(checkHookBytes(ro, fs_process, found.text_base, *found.plan));
     *step = FsImageStep::HeapLayout;

@@ -18,6 +18,7 @@
 #include "../../layeredfs/fs_image.hpp"
 #include "../../layeredfs/plans/fs-exfat.h"
 #include "../../layeredfs/plans/fs-nonexfat.h"
+#include <kaihen/patch.h>
 
 namespace {
 
@@ -31,6 +32,7 @@ constexpr u64 LaunchHoldLimitNs = 15000000000ull;
 /// Its existence switches LayeredFS off at the next start of HEN.
 /// HEN's account of LayeredFS for the user, rewritten when the state changes.
 constexpr char LayeredFsStatusPath[] = "/kaihen/layeredfs/status.txt";
+constexpr char LayeredFsFsTextPath[] = "/kaihen/layeredfs/fs-text.bin";
 constexpr Result FsPathNotFound = MAKERESULT(2, 1); // FS: path not found
 constexpr u64 OverlayExitPollNs = 250000000ull;
 constexpr Result ProcessNotFound = MAKERESULT(15, 1);
@@ -384,10 +386,46 @@ void LayeredFsController::failInstallation(Result result) {
             return;
         }
     }
+    // When no profile matched FS's code, dump it so a profile for this
+    // console's firmware can be built. Best effort, before the status.
+    if (installation_ &&
+        status_.phase == HenLayeredFsPhase_Preparing &&
+        status_.failure_step ==
+            static_cast<u64>(LayeredFs::FsImageStep::TextMapping))
+        dumpFsText();
     // Preserve the operation that failed. A nonzero result stops later
     // installation steps; replacing the phase with Failed would discard the
     // only useful location for a failure in the public status reply.
     writeStatusFile();
+}
+
+bool LayeredFsController::dumpFsText() const {
+    if (!installation_) return false;
+    const u64 base = installation_->seenFsTextBase();
+    const u64 size = installation_->seenFsTextSize();
+    if (!base || !size) return false;
+    const Handle fs_process = game_.filesystemProcessHandle();
+    if (fs_process == INVALID_HANDLE) return false;
+
+    constexpr size_t kChunk = 0x40000;  // 256 KiB, within the 4 MiB limit
+    u8* buffer = new (std::nothrow) u8[kChunk];
+    if (!buffer) return false;
+
+    SdWriter writer;
+    bool ok = R_SUCCEEDED(writer.begin(fs_root_, LayeredFsFsTextPath, size));
+    for (u64 done = 0; ok && done < size; done += kChunk) {
+        const size_t want =
+            size - done < kChunk ? static_cast<size_t>(size - done) : kChunk;
+        // ro_ is not const-correct for this read; the controller is logically
+        // const here but the service call is not.
+        Service* ro = const_cast<Service*>(&ro_);
+        ok = R_SUCCEEDED(ouncehenReadFsCode(ro, fs_process, base + done,
+                                            buffer, want)) &&
+             R_SUCCEEDED(writer.write(buffer, want));
+    }
+    if (ok) ok = R_SUCCEEDED(writer.finish());
+    delete[] buffer;
+    return ok;
 }
 
 /// Turns mods off for the rest of this boot. Launches stop being held once
@@ -495,7 +533,10 @@ void LayeredFsController::writeStatusFile() const {
                 "This console's FS isn't one this kaiHEN knows: its code is "
                 "0x%llx bytes; this build has profiles for 0x%llx (exFAT) and "
                 "0x%llx (no exFAT). The console's firmware is newer or older "
-                "than this kaiHEN supports; LayeredFS needs a profile for it.\n",
+                "than this kaiHEN supports; LayeredFS needs a profile for it. "
+                "kaiHEN tried to write FS's code to "
+                "sdmc:/kaihen/layeredfs/fs-text.bin so a profile for this "
+                "firmware can be built.\n",
                 static_cast<unsigned long long>(installation_->seenFsTextSize()),
                 static_cast<unsigned long long>(LayeredFs::FsPlans::Exfat.text_size),
                 static_cast<unsigned long long>(LayeredFs::FsPlans::NonExfat.text_size));

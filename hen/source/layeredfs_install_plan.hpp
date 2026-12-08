@@ -91,6 +91,8 @@ class LayeredFsInstallation {
     /// qualification saw, matched or not: 0 until prepare() runs. A
     /// diagnostic for a firmware with no profile in this build.
     u64 seenFsTextSize() const;
+    /// The base address of that segment, 0 until prepare() runs.
+    u64 seenFsTextBase() const;
 
     // Views (layeredfs_views.cpp)
     LayeredFs::SdTreeScanResult scanLooseFiles(
@@ -168,4 +170,5 @@ class LayeredFsInstallation {
     LayeredFsPrepareStep prepare_step_ = LayeredFsPrepareStep::None;
     LayeredFs::FsImageStep image_step_ = LayeredFs::FsImageStep::ProgramId;
     u64 seen_text_size_ = 0;
+    u64 seen_text_base_ = 0;
 };

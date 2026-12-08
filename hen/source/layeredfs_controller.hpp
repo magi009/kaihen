@@ -72,6 +72,10 @@ class LayeredFsController {
     void disable(HenLayeredFsDisabledReason reason, Result result);
     void checkHealth();
     void writeStatusFile() const;
+    /// Writes FS's code segment to sdmc:/kaihen/layeredfs/fs-text.bin when
+    /// no profile matched it, so a profile for this firmware can be made.
+    /// Best effort; returns whether the file was written.
+    bool dumpFsText() const;
 
     GameArm& game_;
     SmProxy& sm_proxy_;

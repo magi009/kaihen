@@ -38,7 +38,8 @@ enum class FsImageStep : u32 {
 /// diagnostic for a firmware this build has no profile for.
 Result qualifyFsImage(Service* ro, Handle fs_process,
                       QualifiedFsImage* output, FsImageStep* step,
-                      u64* seen_text_size = nullptr);
+                      u64* seen_text_size = nullptr,
+                      u64* seen_text_base = nullptr);
 
 /// Finds an unmapped ASLR span for the executable alias of FS-owned heap
 /// pages. The reserved heap and alias regions are excluded explicitly.
