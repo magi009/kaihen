@@ -209,3 +209,8 @@ bool formatLayeredFsRomfsReplacePath(
     u64 program_id, char (&output)[LayeredFs::SdTreePathCapacity]) {
     return formatBesideRoot(program_id, ".replace", output);
 }
+
+bool formatLayeredFsRomfsWholePath(
+    u64 program_id, char (&output)[LayeredFs::SdTreePathCapacity]) {
+    return formatBesideRoot(program_id, ".whole", output);
+}

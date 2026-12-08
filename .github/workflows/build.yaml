@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: ISC
+#
+# A test build of kaiHEN.zip at each push to a branch, kept as the run's
+# artifact; nothing is published. The version is the date and the commit.
+name: Build
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build kaiHEN.zip
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build the devkit image
+        run: |
+          docker build -t ounce-devkit https://github.com/ouncebrew/ounce-devkit.git
+          docker run --rm ounce-devkit dkp-pacman -Q libounce ouncevk libkaihen
+
+      - name: Build kaiHEN.zip
+        run: |
+          version="$(date +%Y%m%d)-whole-$(git rev-parse --short HEAD)"
+          docker build --build-arg RELEASE=1 --build-arg DEVKIT_IMAGE=ounce-devkit \
+              --build-arg VERSION="$version" --output type=local,dest=out .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kaiHEN
+          path: out/kaiHEN.zip

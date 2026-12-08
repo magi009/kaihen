@@ -68,3 +68,8 @@ bool formatLayeredFsRomfsImagePath(
 /// contents are not read.
 bool formatLayeredFsRomfsReplacePath(
     u64 program_id, char (&output)[LayeredFs::SdTreePathCapacity]);
+
+/// "/kaihen/contents/<id>/romfs.whole": the earlier fork's name for
+/// romfs.replace, read the same way.
+bool formatLayeredFsRomfsWholePath(
+    u64 program_id, char (&output)[LayeredFs::SdTreePathCapacity]);

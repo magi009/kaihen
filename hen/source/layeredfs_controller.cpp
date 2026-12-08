@@ -476,8 +476,10 @@ void LayeredFsController::writeStatusFile() const {
     default:
         length = std::snprintf(text, sizeof(text),
             "LayeredFS: off. Installing it failed in step %u "
-            "(result 0x%x).\n", static_cast<unsigned>(status.phase),
-            static_cast<unsigned>(status.result));
+            "(result 0x%x; preparation step %u).\n",
+            static_cast<unsigned>(status.phase),
+            static_cast<unsigned>(status.result),
+            static_cast<unsigned>(status.failure_step));
         break;
     }
     if (length <= 0) return;

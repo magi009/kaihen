@@ -113,8 +113,15 @@ Result LayeredFsInstallation::openRomfsImagePart(
 bool LayeredFsInstallation::romfsImageReplaces(u64 program_id) {
     char path[LayeredFs::SdTreePathCapacity] = {};
     FsDirEntryType type = FsDirEntryType_Dir;
-    return forwarding_active_ && serviceIsActive(&sd_.s) &&
-           formatLayeredFsRomfsReplacePath(program_id, path) &&
+    if (!forwarding_active_ || !serviceIsActive(&sd_.s)) return false;
+    if (formatLayeredFsRomfsReplacePath(program_id, path) &&
+        R_SUCCEEDED(fsFsGetEntryType(&sd_, path, &type)) &&
+        type == FsDirEntryType_File)
+        return true;
+    // romfs.whole, the mark of the earlier fork (ns2LOAD makes it beside
+    // romfs.replace), means the same.
+    type = FsDirEntryType_Dir;
+    return formatLayeredFsRomfsWholePath(program_id, path) &&
            R_SUCCEEDED(fsFsGetEntryType(&sd_, path, &type)) &&
            type == FsDirEntryType_File;
 }
