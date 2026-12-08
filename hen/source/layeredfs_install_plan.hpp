@@ -87,6 +87,10 @@ class LayeredFsInstallation {
     /// True once a failed publication or retirement stopped new views.
     bool publicationDisabled() const { return publication_disabled_; }
     u64 prepareStep() const;
+    /// The size of the first executable FS code segment the image
+    /// qualification saw, matched or not: 0 until prepare() runs. A
+    /// diagnostic for a firmware with no profile in this build.
+    u64 seenFsTextSize() const;
 
     // Views (layeredfs_views.cpp)
     LayeredFs::SdTreeScanResult scanLooseFiles(
@@ -163,4 +167,5 @@ class LayeredFsInstallation {
     bool memory_channel_safe_ = true;
     LayeredFsPrepareStep prepare_step_ = LayeredFsPrepareStep::None;
     LayeredFs::FsImageStep image_step_ = LayeredFs::FsImageStep::ProgramId;
+    u64 seen_text_size_ = 0;
 };

@@ -33,8 +33,12 @@ enum class FsImageStep : u32 {
 /// Read-only qualification before any FS heap or code patch is attempted.
 /// The FS text must be one of the builds with a plan in fs_plan.cpp, and
 /// match its fingerprints and every word its hooks displace.
+/// seen_text_size, when given, receives the size of the first executable
+/// FS code segment found, whether or not it matches a known profile: a
+/// diagnostic for a firmware this build has no profile for.
 Result qualifyFsImage(Service* ro, Handle fs_process,
-                      QualifiedFsImage* output, FsImageStep* step);
+                      QualifiedFsImage* output, FsImageStep* step,
+                      u64* seen_text_size = nullptr);
 
 /// Finds an unmapped ASLR span for the executable alias of FS-owned heap
 /// pages. The reserved heap and alias regions are excluded explicitly.

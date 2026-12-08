@@ -133,7 +133,7 @@ Result LayeredFsInstallation::prepare(Service* ro, Handle fs_process,
     plan_ = {};
     prepare_step_ = LayeredFsPrepareStep::QualifyImage;
     const Result image_result = LayeredFs::qualifyFsImage(
-        ro, fs_process, &plan_.image, &image_step_);
+        ro, fs_process, &plan_.image, &image_step_, &seen_text_size_);
     if (R_FAILED(image_result)) return image_result;
     prepare_step_ = LayeredFsPrepareStep::ReadResidentImages;
     if (!tail_image_.load(layeredfs_tail_image_start,
@@ -670,3 +670,5 @@ u64 LayeredFsInstallation::prepareStep() const {
         return static_cast<u64>(image_step_);
     return static_cast<u64>(prepare_step_);
 }
+
+u64 LayeredFsInstallation::seenFsTextSize() const { return seen_text_size_; }

@@ -15,6 +15,9 @@
 #include "../../layeredfs/storage_bindings.hpp"
 #include "../../common/sd_writer.hpp"
 #include "layeredfs_heap_channel.hpp"
+#include "../../layeredfs/fs_image.hpp"
+#include "../../layeredfs/plans/fs-exfat.h"
+#include "../../layeredfs/plans/fs-nonexfat.h"
 
 namespace {
 
@@ -480,6 +483,23 @@ void LayeredFsController::writeStatusFile() const {
             static_cast<unsigned>(status.phase),
             static_cast<unsigned>(status.result),
             static_cast<unsigned>(status.failure_step));
+        // A failed FS-image check (preparation step TextMapping) means this
+        // console's FS is not one this build has a profile for. Name the
+        // size seen and the ones known, so a profile can be added.
+        if (installation_ &&
+            status.phase == HenLayeredFsPhase_Preparing &&
+            status.failure_step ==
+                static_cast<u64>(LayeredFs::FsImageStep::TextMapping) &&
+            length > 0 && static_cast<size_t>(length) < sizeof(text)) {
+            length += std::snprintf(text + length, sizeof(text) - length,
+                "This console's FS isn't one this kaiHEN knows: its code is "
+                "0x%llx bytes; this build has profiles for 0x%llx (exFAT) and "
+                "0x%llx (no exFAT). The console's firmware is newer or older "
+                "than this kaiHEN supports; LayeredFS needs a profile for it.\n",
+                static_cast<unsigned long long>(installation_->seenFsTextSize()),
+                static_cast<unsigned long long>(LayeredFs::FsPlans::Exfat.text_size),
+                static_cast<unsigned long long>(LayeredFs::FsPlans::NonExfat.text_size));
+        }
         break;
     }
     if (length <= 0) return;
