@@ -425,7 +425,7 @@ void LayeredFsController::checkHealth() {
 
 /// Writes one line that says whether mods are on, and if not, why.
 void LayeredFsController::writeStatusFile() const {
-    char text[256];
+    char text[512];
     const HenLayeredFsStatus& status = status_;
     int length = 0;
     switch (status.phase) {
